@@ -139,6 +139,11 @@
 
   /* ══════════ 문서 ══════════ */
   function blank() { return { v: 1, at: 0, emps: {}, recs: {}, delE: {}, delR: {} }; }
+  /* 문서에 담긴 자료 모양을 비교할 짧은 지문 */
+  function docSig(d) {
+    d = d || {};
+    return JSON.stringify({ e: d.emps || {}, r: d.recs || {}, dE: d.delE || {}, dR: d.delR || {} });
+  }
   function loadLocal() {
     var d = lsGet(LS_PFX + 'doc.v1.' + ST.doc, null);
     if (!d || typeof d !== 'object' || !d.emps || !d.recs) return blank();
@@ -152,7 +157,7 @@
   }
 
   /* 화면의 지금 자료 → 문서(바뀐 것만 시각 갱신, 빠진 것은 무덤으로) */
-  function captureState(immediate) {
+  function captureState(immediate, noPush) {
     if (!ST.inited || !ST.docData) return false;
     var snap = ST.hooks.snapshot ? ST.hooks.snapshot() : null;
     if (!snap) return false;
@@ -209,7 +214,7 @@
     if (changed) {
       doc.at = now;
       saveLocal();
-      schedule(immediate ? 0 : PUSH_DELAY);
+      if (!noPush) schedule(immediate ? 0 : PUSH_DELAY);
     }
     return changed;
   }
@@ -392,6 +397,8 @@
       ST.at = atText(ST.pullAt);
       saveLocal();
       unlockTries = 0;
+      /* 이 기기에만 있는 자료·무덤이 있으면 올려서 서로 맞춘다 */
+      if (docSig(merged) !== docSig(remote)) schedule(PUSH_DELAY);
       if (!changed && before) { setStatus('ok'); return 0; }
       applyDoc(merged);
       setStatus('ok');
@@ -448,6 +455,9 @@
     function boot() {
       ST.pullAt = 0;
       setStatus(kcat() ? 'loading' : 'locked');
+      /* 이 기기에만 있던 자료(업데이트 전에 입력한 자료)를 먼저 문서에 담아 둔다 —
+         빈 시트와 합칠 때 지워지지 않고 그대로 올라가게. (예시 자료는 담지 않는다) */
+      if (!ST.docData || !Object.keys(ST.docData.emps || {}).length) captureState(false, true);
       pull(true).then(function (n) {
         if (!ST.key) {
           /* 서버에 문서가 아직 없으면 이 기기 자료로 새로 만든다 (kcat 이 있어야 열쇠를 감쌀 수 있다) */
