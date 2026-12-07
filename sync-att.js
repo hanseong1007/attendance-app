@@ -283,9 +283,10 @@
     var v = ST.hooks.kcat ? ST.hooks.kcat() : '';
     return /^[0-9a-fA-F]{16,64}$/.test(String(v || '')) ? String(v) : '';
   }
-  function setStatus(s, err) {
+  function setStatus(s, err, detail) {
     ST.status = s;
     ST.err = err || '';
+    ST.detail = detail || '';
     paint();
   }
   function paint() {
@@ -293,7 +294,7 @@
   }
   function info() {
     return {
-      doc: ST.doc, status: ST.status, err: ST.err, rev: ST.rev,
+      doc: ST.doc, status: ST.status, err: ST.err, detail: ST.detail || '', rev: ST.rev,
       at: ST.at, pushAt: ST.pushAt, pullAt: ST.pullAt,
       emps: ST.docData ? Object.keys(ST.docData.emps || {}).length : 0,
       recs: ST.docData ? Object.keys(ST.docData.recs || {}).length : 0,
@@ -352,9 +353,9 @@
       if (!j.ct || !j.iv) { ST.rev = rev; return 0; }
       if (!force && rev === ST.rev && ST.docData) return 0;
       if (!ST.key) {
-        if (!kc) { setStatus('locked'); return 0; }
+        if (!kc) { setStatus('locked', '', 'nokcat'); return 0; }
         return unwrapDataKey(kc, j.salt).then(function (k) {
-          if (!k) { setStatus('locked'); return 0; }
+          if (!k) { setStatus('locked', '', 'unwrap'); retryUnlock(); return 0; }
           ST.key = k;
           return readRemote(j, rev);
         });
@@ -376,6 +377,7 @@
       ST.pullAt = Date.now();
       ST.at = atText(ST.pullAt);
       saveLocal();
+      unlockTries = 0;
       if (!changed && before) { setStatus('ok'); return 0; }
       applyDoc(merged);
       setStatus('ok');
@@ -383,10 +385,20 @@
       if (ST.hooks.changed) ST.hooks.changed(merged);
       return 1;
     }).catch(function (e) {
-      if (/OperationError/i.test(String((e && e.name) || ''))) setStatus('locked');
-      else setStatus('error', errText(e));
+      if (/OperationError/i.test(String((e && e.name) || ''))) { setStatus('locked', '', 'decrypt:' + e.name); retryUnlock(); }
+      else setStatus('error', errText(e), 'unseal:' + ((e && e.name) || e));
       return 0;
     });
+  }
+  /* 열쇠를 못 열었을 때 — 잠깐 뒤 한 번 더 시도한다 (시트 응답이 덜 온 경우) */
+  var unlockTries = 0;
+  function retryUnlock() {
+    if (unlockTries >= 2) return;
+    unlockTries++;
+    setTimeout(function () {
+      if (!ST.started || ST.key) return;
+      pull(true);
+    }, 4000);
   }
 
   /* ══════════ 시작 ══════════ */
@@ -408,6 +420,7 @@
     ST.rev = Number(lsGet(LS_PFX + 'rev.v1.' + ST.doc, 0)) || 0;
     ST.started = true;
     ST.inited = true;
+    unlockTries = 0;
     if (!ST.key && kcat()) {
       /* 이 기기에 이미 받아 둔 열쇠 감싸개가 있으면 먼저 연다 */
       api({ action: 'get', doc: ST.doc }).then(function (j) {
