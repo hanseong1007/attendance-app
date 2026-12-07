@@ -311,11 +311,16 @@
   function push(tries) {
     tries = tries || 0;
     if (!ST.key || !ST.docData) return Promise.resolve(false);
+    if (!kcat()) {
+      /* kcat 없이 올리면 열쇠 감싸개(salt)를 잃어 다른 기기가 못 열게 된다 — 계정 정보를 받은 뒤에 올린다 */
+      setStatus('locked', '', 'push-nokcat');
+      return Promise.resolve(false);
+    }
     if (ST.busy) { ST.pending = true; return Promise.resolve(false); }
     ST.busy = true;
     setStatus('saving');
     var kc = kcat();
-    var wrapP = kc ? wrapDataKey(kc) : Promise.resolve('');
+    var wrapP = wrapDataKey(kc);
     return wrapP.then(function (salt) {
       return seal(ST.key, ST.docData).then(function (box) {
         return api({
@@ -336,8 +341,12 @@
       ST.busy = false;
       var msg = String((e && e.message) || e);
       if (/conflict/.test(msg) && tries < 3) {
-        /* 다른 기기가 먼저 올렸다 — 받아서 합친 뒤 다시 올린다 */
-        return pull(true).then(function () { return push(tries + 1); });
+        /* 다른 기기가 먼저 올렸다 — 받아서 합친 뒤 다시 올린다.
+           받은 자료를 열지 못했으면(열쇠가 다름) 덮어쓰지 않고 멈춘다. */
+        return pull(true).then(function () {
+          if (ST.status === 'locked' || ST.status === 'error') return false;
+          return push(tries + 1);
+        });
       }
       setStatus('error', errText(e));
       if (ST.pending) { ST.pending = false; schedule(3000); }
@@ -352,13 +361,18 @@
       var rev = Number(j.rev) || 0;
       if (!j.ct || !j.iv) { ST.rev = rev; return 0; }
       if (!force && rev === ST.rev && ST.docData) return 0;
-      if (!ST.key) {
-        if (!kc) { setStatus('locked', '', 'nokcat'); return 0; }
+      /* 문서에 실린 열쇠 감싸개(salt)가 기준 — 풀리면 그 열쇠를 쓴다 (다른 기기가 먼저 만든 문서 포함) */
+      if (kc && j.salt) {
         return unwrapDataKey(kc, j.salt).then(function (k) {
-          if (!k) { setStatus('locked', '', 'unwrap'); retryUnlock(); return 0; }
-          ST.key = k;
+          if (k) { ST.key = k; return readRemote(j, rev); }
+          if (!ST.key) { setStatus('locked', '', 'unwrap'); retryUnlock(); return 0; }
           return readRemote(j, rev);
         });
+      }
+      if (!ST.key) {
+        setStatus('locked', '', kc ? 'nosalt' : 'nokcat');
+        if (!kc) retryUnlock();
+        return 0;
       }
       return readRemote(j, rev);
     }).catch(function (e) {
