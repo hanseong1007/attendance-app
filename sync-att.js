@@ -339,6 +339,7 @@
       ST.at = atText(ST.pushAt);
       saveLocal();
       ST.busy = false;
+      pushRetry = 0;
       setStatus('ok');
       if (ST.pending) { ST.pending = false; schedule(200); }
       return true;
@@ -353,7 +354,8 @@
           return push(tries + 1);
         });
       }
-      setStatus('error', errText(e));
+      setStatus('error', errText(e), 'push:' + ((e && e.name) || e));
+      retryPush();
       if (ST.pending) { ST.pending = false; schedule(3000); }
       return false;
     });
@@ -382,6 +384,7 @@
       return readRemote(j, rev);
     }).catch(function (e) {
       setStatus('error', errText(e));
+      retryPull();
       return 0;
     });
   }
@@ -397,6 +400,7 @@
       ST.at = atText(ST.pullAt);
       saveLocal();
       unlockTries = 0;
+      pullRetry = 0;
       /* 이 기기에만 있는 자료·무덤이 있으면 올려서 서로 맞춘다 */
       if (docSig(merged) !== docSig(remote)) schedule(PUSH_DELAY);
       if (!changed && before) { setStatus('ok'); return 0; }
@@ -407,12 +411,23 @@
       return 1;
     }).catch(function (e) {
       if (/OperationError/i.test(String((e && e.name) || ''))) { setStatus('locked', '', 'decrypt:' + e.name); retryUnlock(); }
-      else setStatus('error', errText(e), 'unseal:' + ((e && e.name) || e));
+      else { setStatus('error', errText(e), 'unseal:' + ((e && e.name) || e)); retryPull(); }
       return 0;
     });
   }
   /* 열쇠를 못 열었을 때 — 잠깐 뒤 한 번 더 시도한다 (시트 응답이 덜 온 경우) */
   var unlockTries = 0;
+  var pullRetry = 0, pushRetry = 0;
+  function retryPull() {
+    if (pullRetry >= 2) return;
+    pullRetry++;
+    setTimeout(function () { if (ST.started) pull(true); }, 5000);
+  }
+  function retryPush() {
+    if (pushRetry >= 2) return;
+    pushRetry++;
+    setTimeout(function () { if (ST.started) push(); }, 5000);
+  }
   function retryUnlock() {
     if (unlockTries >= 2) return;
     unlockTries++;
