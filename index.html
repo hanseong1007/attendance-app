@@ -294,6 +294,9 @@ svg.ic{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke
 .seg-btn.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark)}
 .seg-btn.active small{color:var(--brand-dark);opacity:.85}
 .field input[readonly]{background:#f3f5fb;color:var(--ink);font-weight:800;cursor:default}
+/* [hidden] 이 모바일 카드 표시 규칙(.only-mobile)보다 세게 —
+   모두 비우기·삭제 뒤 옛 카드가 목록에 남지 않게 한다. (2026-12-08) */
+.rec-cards[hidden], .stf-cards[hidden], .only-mobile[hidden], .only-desktop[hidden]{display:none !important}
 /* 부여 방식 배지 */
 .mode-badge{
   display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:800;
@@ -451,6 +454,7 @@ body.locked .authgate{display:block}
 </head>
 <body class="locked">
 <script src="/sec.js"></script>
+<script src="sync-att.js"></script>
 
 <!-- ============ 로그인 게이트 ============ -->
 <div class="authgate" id="auth-gate" role="main" aria-label="로그인">
@@ -655,6 +659,19 @@ body.locked .authgate{display:block}
     <!-- ================= 데이터 ================= -->
     <section class="view" id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
       <div class="data-grid">
+        <div class="panel" id="sync-panel">
+          <h3>기기 간 동기화 (구글 시트)</h3>
+          <p>직원·근태 기록을 이 기기에서 암호로 잠가 구글 시트에 올립니다. 다른 기기에서 같은 계정으로 들어오면 그대로 내려받고, 추가·수정·삭제·모두 비우기가 모두 함께 맞춰집니다.</p>
+          <div class="kv"><span>상태</span><b id="sync-state">-</b></div>
+          <div class="kv"><span>마지막 동기화</span><b id="sync-at">-</b></div>
+          <div class="kv"><span>시트에 있는 자료</span><b id="sync-count">-</b></div>
+          <div class="btn-row" style="margin-top:12px">
+            <button class="btn btn-primary" id="btn-sync-now" type="button">지금 동기화</button>
+            <button class="btn" id="btn-sync-pull" type="button">다른 기기 자료 받기</button>
+          </div>
+          <div class="note" id="sync-note">시트에는 암호문만 저장됩니다. 이 기기에서 로그인한 뒤 자동으로 오르내립니다.</div>
+        </div>
+
         <div class="panel">
           <h3>백업 · 복원 (JSON)</h3>
           <p>직원·근태 기록 전체를 파일로 저장하고, 다른 기기나 브라우저에서 그대로 복원합니다.</p>
@@ -687,12 +704,12 @@ body.locked .authgate{display:block}
 
         <div class="panel">
           <h3>저장 정보</h3>
-          <p>모든 변경은 이 브라우저에 자동 저장됩니다.</p>
+          <p>모든 변경은 이 브라우저에 바로 저장되고, 구글 시트와도 자동으로 맞춰집니다.</p>
           <div class="kv"><span>직원</span><b id="info-emps">0명</b></div>
           <div class="kv"><span>근태 기록</span><b id="info-recs">0건</b></div>
           <div class="kv"><span>기준연도</span><b id="info-year">-</b></div>
           <div class="kv"><span>마지막 저장</span><b id="info-saved">-</b></div>
-          <div class="note" id="storage-note">브라우저 저장소(localStorage)를 비우면 기록도 사라집니다. 중요한 자료는 JSON 백업을 받아 두세요.</div>
+          <div class="note" id="storage-note">브라우저 저장소를 비우면 이 기기의 기록이 사라집니다. 구글 시트에 올라간 자료는 같은 계정으로 다시 로그인하면 내려옵니다. 중요한 자료는 JSON 백업도 받아 두세요.</div>
           <div class="note warn" id="storage-warn" hidden>이 브라우저에서는 자동 저장을 쓸 수 없습니다. 화면은 그대로 쓸 수 있지만 새로고침하면 사라지니, 작업 후 JSON 백업을 받아 두세요.</div>
         </div>
       </div>
@@ -1192,6 +1209,7 @@ function tryLogin(id, pw, keep){
 }
 function logout(){
   try{ if(kdsec()) kdsec().logout({ silent:true }); }catch(e){}
+  try{ if(window.ATTSync) ATTSync.stop(); }catch(e){}
   clearSession();
   clearPortalSSO();
   CUR = null;
@@ -1334,7 +1352,7 @@ function withSecToken(payload){
 function kdsec(){ return window.KDWSEC || null; }
 
 /* 포털에서 정한 메뉴(발주 order · 업무일지 worklog · 근태 attendance) — 이 앱은 값을 그대로 보존만 한다 */
-var SYNC_MENU_KEYS = ['order', 'worklog', 'attendance', 'parcel', 'coupang', 'price', 'shop', 'raw', 'prod'];
+var SYNC_MENU_KEYS = ['order', 'worklog', 'attendance', 'hr', 'parcel', 'coupang', 'price', 'shop', 'raw', 'prod', 'capture', 'exec'];
 function syncNormMenus(list){
   if(!Array.isArray(list)) return null;
   var pick = [], i, k;
@@ -1531,8 +1549,9 @@ function syncApplyDoc(doc){
     }
   }
   var kcat = String(doc.kcat || '');
-  if(kcat && /^[0-9a-f]{32}$/.test(kcat)) LS.set(SYNC_KCAT_KEY, kcat);   /* 발주 앱 품목 열쇠 — 이 앱은 보관만 한다 */
+  if(kcat && /^[0-9a-f]{32}$/.test(kcat)) LS.set(SYNC_KCAT_KEY, kcat);   /* 공용 열쇠 — 근태 자료 동기화 열쇠를 감싸는 데도 쓴다 */
   if(at) LS.set(SYNC_AT_KEY, at);
+  if(window.ATTSync) ATTSync.kcatReady();
   return applied;
 }
 function syncCanSeed(){
@@ -1904,6 +1923,7 @@ function loadState(){
   var raw = LS.raw(LS_KEY);
   if(!raw){
     state = seedState();
+    stateFromSeed = true;                       /* 예시 자료로 시작 — 사용자가 손대기 전에는 시트에 올리지 않는다 */
     if(SEED.ok && state.employees.length) saveState(true);
     return;
   }
@@ -1925,10 +1945,12 @@ function loadState(){
     state.records = state.records.filter(function(r){ return ids[r.empId]; });
   }catch(err){
     state = seedState();
+    stateFromSeed = true;
   }
 }
 
 var saveTimer = null;
+var stateFromSeed = false;      /* 이번에 예시 자료로 시작했는지 (동기화 첫 올림 판단) */
 function saveState(silent){
   state.savedAt = new Date().toISOString();
   if(LS.setRaw(LS_KEY, JSON.stringify(state))){
@@ -1940,6 +1962,8 @@ function saveState(silent){
   updateStorageNote();
   renderBrand();
   renderInfo();
+  /* 기기 간 동기화 — 바뀐 직원·기록과 지운 표시를 시트로 보낸다 */
+  if(window.ATTSync && CUR) ATTSync.capture(false);
   if(!silent){
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function(){ /* 자동 저장 표시만 갱신 */ }, 50);
@@ -2379,6 +2403,8 @@ function renderRecords(){
   ui.recordsSummary.textContent = '총 ' + rows.length + '건 · 직원 ' + Object.keys(people).length + '명 · 연차 환산 ' + num(leaveSum) + '일';
 
   if(!rows.length){
+    ui.recordsTbody.innerHTML = '';        /* 옛 줄·카드가 남지 않게 여기서도 비운다 */
+    ui.recordsCards.innerHTML = '';
     ui.recordsTableWrap.hidden = true;
     ui.recordsCards.hidden = true;
     ui.recordsEmpty.hidden = false;
@@ -2434,6 +2460,8 @@ function renderStaff(){
   var emps = employeesSorted();
   ui.staffCountLabel.textContent = emps.length ? '총 ' + emps.length + '명' : '';
   if(!emps.length){
+    ui.staffTbody.innerHTML = '';          /* 옛 줄·카드가 남지 않게 여기서도 비운다 */
+    ui.staffCards.innerHTML = '';
     ui.staffTable.hidden = true;
     ui.staffCards.hidden = true;
     ui.staffEmpty.hidden = false;
@@ -2507,6 +2535,63 @@ function renderAll(){
   renderStaff();
   renderInfo();
   renderBrand();
+  renderSync();
+}
+
+/* =========================================================
+   기기 간 동기화 (구글 시트) — 화면
+   ========================================================= */
+var SYNC_LABEL = {
+  off:'시트 연결 전', idle:'☁️ 준비 중', loading:'☁️ 확인 중…', saving:'☁️ 올리는 중…',
+  ok:'☁️ 구글 시트와 동기화됨', error:'⚠️ 동기화 실패', locked:'🔒 동기화 열쇠 없음'
+};
+/* 지금 화면의 직원·근태 기록을 동기화 모듈에 넘긴다 */
+function syncSnapshot(){
+  return {
+    employees: state.employees.map(function(e){
+      return { id:e.id, name:e.name, position:e.position, dept:e.dept,
+               hireDate:e.hireDate, allowance:e.allowance, leaveMode:e.leaveMode };
+    }),
+    records: state.records.map(function(r){
+      return { id:r.id, empId:r.empId, date:r.date, status:r.status,
+               in:r['in'], out:r.out, memo:r.memo, createdAt:r.createdAt };
+    })
+  };
+}
+/* 시트에서 합쳐진 자료를 화면에 반영한다 */
+function applySyncDoc(emps, recs){
+  var E = (emps || []).map(normalizeEmployee).filter(function(e){ return e.name; });
+  var ids = {};
+  E.forEach(function(e){ ids[e.id] = 1; });
+  var R = (recs || []).map(normalizeRecord).filter(function(r){ return r.empId && ids[r.empId]; });
+  state.employees = E;
+  state.records = R;
+  saveState(true);
+  renderAll();
+}
+function renderSync(){
+  var el = $('#sync-state');
+  if(!el) return;
+  if(!window.ATTSync){ el.textContent = '이 브라우저에서는 동기화를 쓸 수 없습니다'; return; }
+  var inf = ATTSync.info();
+  var label = SYNC_LABEL[inf.status] || inf.status;
+  el.textContent = label + (inf.status === 'error' && inf.err ? ' · ' + inf.err : '');
+  $('#sync-at').textContent = inf.at || '-';
+  $('#sync-count').textContent = '직원 ' + inf.emps + '명 · 기록 ' + inf.recs + '건' + (inf.rev ? ' (v' + inf.rev + ')' : '');
+  var note = $('#sync-note');
+  if(!note) return;
+  if(inf.status === 'locked'){
+    note.className = 'note warn';
+    note.textContent = inf.kcat
+      ? '시트에 저장된 열쇠를 이 계정으로 열지 못했습니다. 관리자에게 알려 주세요. (이 기기의 자료는 그대로 있습니다)'
+      : '계정 정보를 아직 받지 못해 동기화를 시작하지 못했습니다. 잠시 뒤 [지금 동기화]를 눌러 보세요.';
+  }else if(inf.status === 'error'){
+    note.className = 'note warn';
+    note.textContent = '시트와 연결하지 못했습니다 · ' + (inf.err || '잠시 뒤 다시 시도해 주세요');
+  }else{
+    note.className = 'note';
+    note.textContent = '시트에는 암호문만 저장됩니다. 바꾸면 바로 올리고, 45초마다 다른 기기 자료를 확인합니다.';
+  }
 }
 
 /* =========================================================
@@ -2519,6 +2604,7 @@ function setView(name){
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
+  if(name === 'data') renderSync();
   window.scrollTo(0, 0);
 }
 
@@ -3068,6 +3154,29 @@ function bindEvents(){
   $('#btn-reset-sample').addEventListener('click', resetSample);
   $('#btn-clear-all').addEventListener('click', clearAll);
 
+  /* 데이터 — 기기 간 동기화 */
+  var bSync = $('#btn-sync-now');
+  if(bSync) bSync.addEventListener('click', function(){
+    if(!window.ATTSync) return;
+    bSync.disabled = true;
+    ATTSync.syncNow(false).then(function(){
+      bSync.disabled = false; renderSync();
+      toast(ATTSync.info().status === 'ok' ? '구글 시트와 동기화했습니다' : '동기화하지 못했습니다 · 상태를 확인해 주세요');
+    });
+  });
+  var bPull = $('#btn-sync-pull');
+  if(bPull) bPull.addEventListener('click', function(){
+    if(!window.ATTSync) return;
+    bPull.disabled = true;
+    ATTSync.pullNow().then(function(n){
+      bPull.disabled = false;
+      renderAll();
+      var inf = ATTSync.info();
+      if(!inf.key && inf.status === 'locked') toast('아직 동기화 열쇠를 받지 못했습니다');
+      else toast(n ? '다른 기기 자료를 받았습니다' : '새로 받을 자료가 없습니다');
+    });
+  });
+
   /* 키보드 */
   document.addEventListener('keydown', function(ev){
     if(ev.key !== 'Escape') return;
@@ -3224,7 +3333,24 @@ function startApp(u){
   renderAccountChip();
   document.body.classList.remove('locked');
   document.documentElement.setAttribute('data-app-ready', '1');
+  startSync();                                /* 직원·근태 기록을 구글 시트와 맞춘다 */
   syncSessionAccount();                       /* 로그인된 세션이어도 시트 계정 이름·권한을 조용히 한 번 확인한다 */
+}
+/* 기기 간 동기화 시작 (로그인 뒤·자동 로그인 뒤 모두) */
+function startSync(){
+  if(!window.ATTSync) return;
+  ATTSync.start({
+    docName: 'att',
+    seeded: stateFromSeed,
+    kcat: function(){ return LS.get(SYNC_KCAT_KEY, ''); },
+    snapshot: syncSnapshot,
+    apply: applySyncDoc,
+    paint: renderSync,
+    pulled: function(n){ renderSync(); if(n) toast('다른 기기에서 바뀐 자료를 받았습니다'); },
+    changed: function(){ renderSync(); }
+  });
+  ATTSync.startPolling();
+  renderSync();
 }
 function bindAuth(){
   $('#login-form').addEventListener('submit', function(e){
@@ -3367,6 +3493,11 @@ window.__attendance = {
   sync: function(){ return { state:SHEET_SYNC.state, at:SHEET_SYNC.at, error:SHEET_SYNC.error, dirty:LS.get(SYNC_DIRTY_KEY, false) === true }; },
   syncNow: syncUsersFromSheet,
   pushSheet: pushUsersToSheet,
+  /* 직원·근태 기록 동기화 (sync-att.js) */
+  syncInfo: function(){ return window.ATTSync ? ATTSync.info() : null; },
+  syncDataNow: function(force){ return window.ATTSync ? ATTSync.syncNow(!!force) : Promise.resolve(false); },
+  syncDataPull: function(){ return window.ATTSync ? ATTSync.pullNow() : Promise.resolve(0); },
+  syncDoc: function(){ return window.ATTSync ? ATTSync.docName() : ''; },
   kcat: function(){ return LS.get(SYNC_KCAT_KEY, ''); },
   creds: function(id){ var u = findUser(id); return u ? { salt:u.salt, hash:u.hash, sheetSalt:u.sheetSalt || '', hashes:u.sheetHashes || null } : null; }
 };
