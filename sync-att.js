@@ -402,6 +402,8 @@
     ST.hooks = opts;
     ST.doc = docNameFromUrl() || (opts.docName || DOC_DEFAULT);
     ST.seeded = !!opts.seeded;
+    /* 예시 자료로 시작한 기기 — 지금 화면을 기준선으로 잡아 두고, 사용자가 손댄 뒤에만 올린다 */
+    if (ST.seeded && opts.snapshot) { try { ST.baseline = JSON.stringify(opts.snapshot()); } catch (e) {} }
     if (!ST.docData) ST.docData = loadLocal();
     ST.rev = Number(lsGet(LS_PFX + 'rev.v1.' + ST.doc, 0)) || 0;
     ST.started = true;
