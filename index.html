@@ -304,7 +304,56 @@ svg.ic{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke
 }
 .mode-badge.auto{background:var(--brand-soft);color:var(--brand-dark);border-color:#c9d2f6}
 .mode-badge.year{background:var(--ok-soft);color:#0b6b4a;border-color:#bfe3d5}
-.inline-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.inline-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer}
+.inline-check input{width:17px;height:17px;accent-color:var(--brand);margin:0;flex:0 0 auto}
+
+/* ---------- 권한 안내 · 하루 여러 근태 ---------- */
+.scopebar{
+  display:flex;align-items:flex-start;gap:7px;margin:0 0 12px;padding:10px 13px;border-radius:13px;
+  background:var(--brand-soft);border:1px solid var(--brand-line);color:var(--brand-dark);
+  font-size:12.5px;font-weight:700;line-height:1.5;
+}
+.scopebar[hidden]{display:none !important}
+.today-row{flex-wrap:wrap}
+.today-pills{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto;max-width:100%}
+.today-pills.multi{flex:1 0 100%;justify-content:flex-end;margin-top:2px}
+
+/* ---------- 대량 근태 입력 ---------- */
+.modal-card.wide{max-width:660px}
+.bulk-sec{border-top:1px solid var(--line2);padding-top:13px;margin-top:13px}
+.bulk-sec:first-child{border-top:0;padding-top:0;margin-top:0}
+.bulk-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:13px;font-weight:800}
+.bulk-hd .sp{flex:1}
+.bulk-cnt{font-size:11.5px;font-weight:800;color:var(--brand-dark);background:var(--brand-soft);border-radius:99px;padding:2px 8px;white-space:nowrap}
+.bulk-emps{display:flex;flex-wrap:wrap;gap:6px;max-height:170px;overflow:auto;padding:2px}
+.bulk-emp{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#fff;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer}
+.bulk-emp.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-dark)}
+.bulk-emp input{width:16px;height:16px;accent-color:var(--brand);margin:0}
+.bulk-emp small{font-size:10.5px;color:var(--muted);font-weight:600}
+.bulk-wd{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
+.bulk-wd button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.bulk-wd button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark)}
+.bulk-wd button.sun{color:#c23b34}
+.bulk-wd button.on.sun{background:var(--danger-soft);border-color:#eeb3ae;color:#a8322c}
+.bulk-dates{font-size:12px;color:var(--ink2);background:#f7f9fd;border:1px solid var(--line);border-radius:10px;padding:8px 10px;line-height:1.55}
+.bulk-cal-hd{display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap}
+.bulk-cal-hd b{font-size:13px;min-width:96px;text-align:center}
+.bulk-cal-hd .sp{flex:1}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-grid .hd{text-align:center;font-size:11px;font-weight:800;color:var(--muted);padding:2px 0}
+.cal-grid .hd.sun{color:#c23b34}
+.cal-grid .hd.sat{color:#1f6feb}
+.cal-grid .dy{position:relative;min-height:42px;border:1px solid var(--line2);border-radius:9px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer;padding:2px;min-width:0}
+.cal-grid .dy.out{background:transparent;border-color:transparent;cursor:default}
+.cal-grid .dy.sun{color:#c23b34}
+.cal-grid .dy.sat{color:#1f6feb}
+.cal-grid .dy.holi{background:#fdf4e3;border-color:#f0e0bb}
+.cal-grid .dy.pick{background:var(--brand);border-color:var(--brand);color:#fff}
+.cal-grid .dy.pick .tg{color:#fff}
+.cal-grid .dy .tg{font-size:8.5px;font-weight:700;opacity:.75;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulk-opts{display:flex;flex-direction:column;gap:8px}
+.bulk-preview{font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:11px;padding:9px 11px;line-height:1.55;margin-top:10px}
+.bulk-preview.warn{background:var(--warn-soft);border-color:#f0e0bb;color:#8a5a10}
 
 /* ---------- toast ---------- */
 .toast{
@@ -530,6 +579,7 @@ body.locked .authgate{display:block}
   </nav>
 
   <main>
+    <div class="scopebar" id="scope-banner" hidden></div>
     <!-- ================= 현황 ================= -->
     <section class="view" id="view-dash" role="tabpanel" aria-labelledby="tab-dash">
       <div class="kpis">
@@ -594,12 +644,15 @@ body.locked .authgate{display:block}
     <section class="view" id="view-records" role="tabpanel" aria-labelledby="tab-records" hidden>
       <div class="toolbar">
         <div class="field"><span class="lbl">월 선택</span><select id="month-filter" aria-label="월 선택"></select></div>
-        <div class="field"><span class="lbl">직원</span><select id="emp-filter" aria-label="직원 필터"></select></div>
+        <div class="field" id="emp-filter-field"><span class="lbl">직원</span><select id="emp-filter" aria-label="직원 필터"></select></div>
         <div class="field"><span class="lbl">상태</span><select id="status-filter" aria-label="상태 필터"></select></div>
         <div class="field grow"><span class="lbl">검색</span><input type="search" id="search-input" placeholder="이름·메모 검색" aria-label="이름 또는 메모 검색"></div>
         <div class="spacer"></div>
         <button class="btn" id="btn-export-csv" type="button">
           <svg class="ic" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5L16.5 10"/><path d="M4 18.5v1a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-1"/></svg>CSV 내보내기
+        </button>
+        <button class="btn" id="btn-bulk-record" type="button" data-manage-only hidden>
+          <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M7.5 8.5h9M7.5 12.5h9M7.5 16.5h5"/></svg>📋 대량 입력
         </button>
         <button class="btn btn-primary" id="btn-add-record-2" type="button">
           <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>근태 입력
@@ -634,7 +687,7 @@ body.locked .authgate{display:block}
         <div class="panel-head">
           <h2>직원 관리</h2>
           <span class="hint" id="staff-count-label"></span>
-          <button class="btn btn-primary" id="btn-add-staff" type="button" style="margin-left:auto">
+          <button class="btn btn-primary" id="btn-add-staff" type="button" data-manage-only style="margin-left:auto">
             <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>직원 추가
           </button>
         </div>
@@ -666,8 +719,9 @@ body.locked .authgate{display:block}
           <div class="kv"><span>마지막 동기화</span><b id="sync-at">-</b></div>
           <div class="kv"><span>시트에 있는 자료</span><b id="sync-count">-</b></div>
           <div class="btn-row" style="margin-top:12px">
-            <button class="btn btn-primary" id="btn-sync-now" type="button">지금 동기화</button>
-            <button class="btn" id="btn-sync-pull" type="button">다른 기기 자료 받기</button>
+            <button class="btn btn-primary" id="btn-sync-now" type="button" data-manage-only>지금 동기화</button>
+            <button class="btn" id="btn-sync-pull" type="button" data-manage-only>다른 기기 자료 받기</button>
+            <span class="modal-note" id="sync-user-note" hidden>동기화는 관리자·본부장·대표가 관리합니다. 이 기기의 자료는 자동으로 함께 맞춰집니다.</span>
           </div>
           <div class="note" id="sync-note">시트에는 암호문만 저장됩니다. 이 기기에서 로그인한 뒤 자동으로 오르내립니다.</div>
         </div>
@@ -677,10 +731,10 @@ body.locked .authgate{display:block}
           <p>직원·근태 기록 전체를 파일로 저장하고, 다른 기기나 브라우저에서 그대로 복원합니다.</p>
           <div class="btn-row">
             <button class="btn" id="btn-export-json" type="button">JSON 백업 저장</button>
-            <button class="btn" id="btn-import-json" type="button">JSON 불러오기</button>
+            <button class="btn" id="btn-import-json" type="button" data-manage-only>JSON 불러오기</button>
           </div>
           <input type="file" id="file-import" accept=".json,application/json" hidden>
-          <div class="note">불러오기를 하면 지금 데이터가 백업 파일 내용으로 바뀝니다.</div>
+          <div class="note" data-manage-only>불러오기를 하면 지금 데이터가 백업 파일 내용으로 바뀝니다.</div>
         </div>
 
         <div class="panel">
@@ -693,7 +747,7 @@ body.locked .authgate{display:block}
           <div class="note" id="csv-note">현재 필터: -</div>
         </div>
 
-        <div class="panel">
+        <div class="panel" data-manage-only>
           <h3>샘플 · 초기화</h3>
           <p>처음 화면 구성을 다시 보고 싶을 때 샘플 데이터를 넣거나, 모두 지우고 새로 시작할 수 있습니다.</p>
           <div class="btn-row">
@@ -856,6 +910,84 @@ body.locked .authgate{display:block}
     </div>
     <div class="modal-foot">
       <button class="btn" id="users-close2" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 대량 근태 입력 모달 (관리자·본부장·대표 전용) ============ -->
+<div class="modal" id="bulk-modal" hidden>
+  <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="bulk-title">
+    <div class="modal-head">
+      <h2 id="bulk-title">📋 대량 근태 입력</h2>
+      <button class="icon-btn" id="bulk-close" type="button" aria-label="닫기">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <section class="bulk-sec">
+        <div class="bulk-hd"><b>1. 대상 직원</b><span class="sp"></span>
+          <label class="inline-check"><input type="checkbox" id="bulk-all"> 전체 선택</label>
+          <span class="bulk-cnt" id="bulk-emp-cnt">0명</span></div>
+        <div class="bulk-emps" id="bulk-emps"></div>
+      </section>
+
+      <section class="bulk-sec">
+        <div class="bulk-hd"><b>2. 날짜</b><span class="sp"></span>
+          <span class="bulk-cnt" id="bulk-date-cnt">0일</span></div>
+        <div class="seg" id="bulk-modes">
+          <button class="seg-btn" type="button" data-bm="range">기간 + 요일<small>매주 반복</small></button>
+          <button class="seg-btn" type="button" data-bm="cal">달력에서 고르기<small>여러 날짜</small></button>
+        </div>
+
+        <div id="bulk-range" style="margin-top:11px">
+          <div class="form-row">
+            <div class="field"><label for="bulk-start">시작일</label><input type="date" id="bulk-start"></div>
+            <div class="field"><label for="bulk-end">종료일</label><input type="date" id="bulk-end"></div>
+          </div>
+          <div class="bulk-wd" id="bulk-wd"></div>
+          <label class="inline-check"><input type="checkbox" id="bulk-no-hol" checked> 공휴일은 빼기</label>
+          <div class="modal-note" id="bulk-hol-note"></div>
+        </div>
+
+        <div id="bulk-calwrap" hidden style="margin-top:11px">
+          <div class="bulk-cal-hd">
+            <button class="btn btn-sm" id="bulk-cal-prev" type="button" aria-label="이전 달">‹</button>
+            <b id="bulk-cal-label"></b>
+            <button class="btn btn-sm" id="bulk-cal-next" type="button" aria-label="다음 달">›</button>
+            <span class="sp"></span>
+            <button class="btn btn-sm" id="bulk-cal-week" type="button">이 달 평일</button>
+            <button class="btn btn-sm" id="bulk-cal-none" type="button">선택 비우기</button>
+          </div>
+          <div class="cal-grid" id="bulk-cal"></div>
+          <div class="modal-note" style="margin-top:7px">날짜를 톡톡 눌러 여러 개를 고를 수 있습니다. 다시 누르면 빠집니다.</div>
+        </div>
+
+        <div class="bulk-dates" id="bulk-dates" style="margin-top:10px"></div>
+      </section>
+
+      <section class="bulk-sec">
+        <div class="bulk-hd"><b>3. 근태 종류 · 시간</b></div>
+        <div class="field"><label for="bulk-type">근태 종류</label><select id="bulk-type"></select></div>
+        <div class="form-row" id="bulk-times" style="margin-top:9px">
+          <div class="field"><label for="bulk-in">출근 시각</label><input type="time" id="bulk-in" step="300" value="08:30"></div>
+          <div class="field"><label for="bulk-out">퇴근 시각</label><input type="time" id="bulk-out" step="300" value="17:30"></div>
+        </div>
+        <div class="field" style="margin-top:9px"><label for="bulk-memo">메모 (선택)</label><input type="text" id="bulk-memo" maxlength="200" placeholder="예) 12월 정상 근무 일괄 등록"></div>
+      </section>
+
+      <section class="bulk-sec">
+        <div class="bulk-hd"><b>4. 입력 방법</b></div>
+        <div class="bulk-opts">
+          <label class="inline-check"><input type="radio" name="bulk-apply-mode" id="bulk-mode-fill" data-am="fill" checked> 빈 날짜에만 입력 <span class="modal-note" style="margin:0">기존 근태가 있는 날은 건너뜁니다</span></label>
+          <label class="inline-check"><input type="radio" name="bulk-apply-mode" id="bulk-mode-add" data-am="add"> 그 날 근태에 함께 추가 <span class="modal-note" style="margin:0">예) 출근한 날에 반차(오후) 추가</span></label>
+          <label class="inline-check"><input type="radio" name="bulk-apply-mode" id="bulk-mode-replace" data-am="replace"> 그 날 근태를 대체 <span class="modal-note" style="margin:0">기존 기록을 지우고 새 근태만 남깁니다</span></label>
+        </div>
+        <div class="bulk-preview" id="bulk-preview"></div>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="bulk-cancel" type="button">취소</button>
+      <button class="btn btn-primary" id="bulk-apply" type="button">일괄 입력</button>
     </div>
   </div>
 </div>
@@ -1131,6 +1263,89 @@ function findUser(id){
   return null;
 }
 function isAdmin(){ return !!(CUR && CUR.role === 'admin' && isAdminId(CUR.id)); }
+
+/* ===== 권한 구분 (2026-12-08) =====
+   포털의 역할·결재 권한 체계를 따른다.
+   관리자(admin) · 본부장(chief) · 대표(ceo) · 전체(all) 는 직원·근태 전체를 관리하고,
+   일반 직원은 본인 자료만 보고 본인 근태만 입력·수정·삭제한다. */
+function normPerson(s){ return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
+function apprRoleOfUser(u){
+  if(!u) return 'staff';
+  if(isAdminId(u.id)) return 'all';
+  var v = String(u.sheetApprRole || u.apprRole || '').toLowerCase();
+  return (v === 'chief' || v === 'ceo' || v === 'all') ? v : 'staff';
+}
+/* 직원 명부에 본부장·대표로 올라 있는 본인도 전체 관리 권한을 가진다 (포털 직책 기준) */
+function isExecByName(){
+  if(!CUR) return false;
+  var nm = normPerson(CUR.name || '');
+  if(!nm) return false;
+  if(nm === '박한성' || nm === '박복심' || nm === '고경덕') return true;
+  var list = (state && state.employees) ? state.employees : [];
+  return list.some(function(e){ return normPerson(e.name) === nm && /본부장|대표/.test(String(e.position || '')); });
+}
+function canManageAll(){
+  if(!CUR) return false;
+  if(isAdmin()) return true;
+  if(isAdminId(CUR.id)) return true;
+  var ar = apprRoleOfUser(CUR);
+  if(ar === 'chief' || ar === 'ceo' || ar === 'all') return true;
+  return isExecByName();
+}
+function roleLabel(){
+  if(!CUR) return '-';
+  if(isAdmin()) return '관리자';
+  var ar = apprRoleOfUser(CUR);
+  if(ar === 'chief') return '본부장 (전체 관리)';
+  if(ar === 'ceo') return '대표 (전체 관리)';
+  if(ar === 'all') return '전체 관리';
+  if(isExecByName()) return '관리자급 (전체 관리)';
+  return '직원 (본인 자료만)';
+}
+function roleLabelOf(u){
+  if(!u) return '직원';
+  if(isAdminId(u.id)) return '관리자';
+  var v = String(u.sheetApprRole || u.apprRole || '').toLowerCase();
+  if(v === 'chief') return '본부장';
+  if(v === 'ceo') return '대표';
+  if(v === 'all') return '전체 관리';
+  return '직원';
+}
+/* 이 로그인 계정에 해당하는 직원 — 이름이 같으면 본인으로 본다 */
+function myEmpIds(){
+  if(!CUR) return [];
+  var nm = normPerson(CUR.name || ''), uid2 = normId(CUR.id);
+  var list = (state && state.employees) ? state.employees : [];
+  return list.filter(function(e){
+    if(nm && normPerson(e.name) === nm) return true;
+    return !!(uid2 && e.empId && normId(e.empId) === uid2);
+  }).map(function(e){ return e.id; });
+}
+/* 본인이면 true — 전체 관리 권한이 있으면 누구나 */
+function canManageEmployee(empId){
+  if(canManageAll()) return true;
+  return myEmpIds().indexOf(empId) >= 0;
+}
+/* 지금 화면에 보여 줄 직원 — 권한이 있으면 전체, 없으면 본인만 */
+function visibleEmployees(){
+  var list = employeesSorted();
+  if(canManageAll()) return list;
+  var mine = {};
+  myEmpIds().forEach(function(id){ mine[id] = 1; });
+  return list.filter(function(e){ return mine[e.id]; });
+}
+/* 볼 수 있는 직원 id 표 (전체 권한이면 null) */
+function allowedEmpIds(){
+  if(canManageAll()) return null;
+  var mine = {};
+  myEmpIds().forEach(function(id){ mine[id] = 1; });
+  return mine;
+}
+function requireManage(what){
+  if(canManageAll()) return true;
+  toast((what || '이 기능') + '은 관리자·본부장·대표만 쓸 수 있습니다');
+  return false;
+}
 
 /* ===== 세션 ===== */
 function readSession(){
@@ -2126,12 +2341,36 @@ function leaveModeBadge(e){
 function recordsOn(date){
   return state.records.filter(function(r){ return r.date === date; });
 }
+/* 같은 직원·같은 날짜의 근태 기록 전부 (하루 2건 이상일 수 있다) */
+function recordsFor(empId, date){
+  return state.records.filter(function(r){ return r.empId === empId && r.date === date; });
+}
+/* 옛 화면 호환 — 같은 날 한 건만 필요할 때 */
 function recordFor(empId, date){
-  for(var i=0;i<state.records.length;i++){
-    var r = state.records[i];
-    if(r.empId === empId && r.date === date) return r;
-  }
+  var list = recordsFor(empId, date);
+  return list.length ? list[0] : null;
+}
+function findRecord(id){
+  for(var i=0;i<state.records.length;i++){ if(state.records[i].id === id) return state.records[i]; }
   return null;
+}
+function empNameOf(id){ var e = empById(id); return e ? e.name : '(삭제된 직원)'; }
+/* 완전히 같은 기록인지 (직원·날짜·상태·시각·메모가 모두 같음) */
+function sameEntry(a, b){
+  if(!a || !b) return false;
+  return a.empId === b.empId && a.date === b.date && a.status === b.status &&
+    String(a['in'] || '') === String(b['in'] || '') &&
+    String(a.out || '') === String(b.out || '') &&
+    String(a.memo || '') === String(b.memo || '');
+}
+/* 목록 정렬 — 날짜 내림차순, 같은 날은 출근 시각·이름 순 (하루 여러 건도 자리가 매번 같게) */
+function compareRecords(a, b){
+  if(a.date !== b.date) return b.date.localeCompare(a.date);
+  var an = empNameOf(a.empId), bn = empNameOf(b.empId);
+  if(an !== bn) return an.localeCompare(bn, 'ko');
+  var at = String(a['in'] || '99:99'), bt = String(b['in'] || '99:99');
+  if(at !== bt) return at < bt ? -1 : 1;
+  return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
 }
 function statusPill(status){
   var def = STATUS_MAP[status];
@@ -2198,6 +2437,7 @@ function cacheUI(){
   ui.confirmCancel = $('#confirm-cancel');
   ui.toast = $('#toast');
   ui.accountModal = $('#account-modal');
+  ui.bulkModal = $('#bulk-modal');
   ui.usersModal = $('#users-modal');
   ui.usersList = $('#users-list');
   ui.chipName = $('#chip-name');
@@ -2224,18 +2464,22 @@ function renderYearOptions(){
 }
 
 function renderEmpOptions(){
-  var emps = employeesSorted();
+  var all = employeesSorted();
+  var emps = visibleEmployees();
+  var manage = canManageAll();
   var keep = ui.empFilter.value || 'all';
   var keepRec = ui.recEmp.value;
-  ui.empFilter.innerHTML = '<option value="all">전체 직원</option>' + emps.map(function(e){
+  ui.empFilter.innerHTML = '<option value="all">' + (manage ? '전체 직원' : '내 기록') + '</option>' + emps.map(function(e){
     return '<option value="' + esc(e.id) + '">' + esc(empLabel(e)) + '</option>';
   }).join('');
   ui.empFilter.value = emps.some(function(e){ return e.id === keep; }) ? keep : 'all';
 
-  ui.recEmp.innerHTML = emps.length
-    ? emps.map(function(e){ return '<option value="' + esc(e.id) + '">' + esc(empLabel(e)) + '</option>'; }).join('')
+  var pick = manage ? all : emps;
+  ui.recEmp.innerHTML = pick.length
+    ? pick.map(function(e){ return '<option value="' + esc(e.id) + '">' + esc(empLabel(e)) + '</option>'; }).join('')
     : '<option value="">직원을 먼저 추가하세요</option>';
-  if(keepRec && emps.some(function(e){ return e.id === keepRec; })) ui.recEmp.value = keepRec;
+  ui.recEmp.disabled = !manage;      /* 일반 직원은 본인 근태만 입력한다 */
+  if(keepRec && pick.some(function(e){ return e.id === keepRec; })) ui.recEmp.value = keepRec;
 }
 
 function renderStatusOptions(){
@@ -2265,24 +2509,35 @@ function renderMonthOptions(){
 
 function renderKPI(){
   var t = todayISO();
-  var recs = recordsOn(t);
-  var present = {}, away = {}, late = 0;
+  var emps = visibleEmployees();
+  var mine = {};
+  emps.forEach(function(e){ mine[e.id] = 1; });
+  var recs = recordsOn(t).filter(function(r){ return mine[r.empId]; });
+  var present = {}, away = {}, late = {}, marked = {};
   recs.forEach(function(r){
+    marked[r.empId] = 1;
     if(PRESENT[r.status]) present[r.empId] = 1;
     if(AWAY[r.status]) away[r.empId] = 1;
-    if(r.status === '지각' || r.status === '결근') late += 1;
+    if(r.status === '지각' || r.status === '결근') late[r.empId] = 1;
   });
+  /* 같은 사람이 하루에 여러 건(예: 출근 + 반차(오후))이어도 한 번만 센다 */
   var pn = Object.keys(present).length;
-  var an = Object.keys(away).length;
-  var total = state.employees.length;
-  var missed = Math.max(0, total - pn - an);
+  var awayOnly = Object.keys(away).filter(function(id){ return !present[id]; });
+  var an = awayOnly.length;
+  var ln = Object.keys(late).length;
+  var total = emps.length;
+  var missed = Math.max(0, total - Object.keys(marked).length);
+  var leaveSum = recs.reduce(function(s, r){ var d = STATUS_MAP[r.status]; return s + (d ? d.leave : 0); }, 0);
 
   $('#kpi-present').innerHTML = pn + '<span>명</span>';
   $('#kpi-present-sub').textContent = total ? '직원 ' + total + '명 중' + (missed ? ' · 미기록 ' + missed + '명' : '') : '직원을 등록하세요';
   $('#kpi-leave').innerHTML = an + '<span>명</span>';
-  var leaveNames = state.employees.filter(function(e){ return away[e.id]; }).map(function(e){ return e.name; });
-  $('#kpi-leave-sub').textContent = leaveNames.length ? leaveNames.join(', ') : '연차·반차·병가 포함';
-  $('#kpi-late').innerHTML = late + '<span>명</span>';
+  var bits = [];
+  var awayNames = emps.filter(function(e){ return awayOnly.indexOf(e.id) >= 0; }).map(function(e){ return e.name; });
+  if(awayNames.length) bits.push(awayNames.join(', '));
+  if(leaveSum > 0) bits.push('연차 환산 ' + num(leaveSum) + '일');
+  $('#kpi-leave-sub').textContent = bits.length ? bits.join(' · ') : '연차·반차·병가 포함';
+  $('#kpi-late').innerHTML = ln + '<span>명</span>';
   $('#kpi-late-sub').textContent = recs.length ? '오늘 기록 ' + recs.length + '건' : '오늘 기록 없음';
 
   var allow = totalAllowance();
@@ -2296,22 +2551,22 @@ function renderKPI(){
 function renderToday(){
   var t = todayISO();
   ui.todayLabel.textContent = fmtDateKo(t) + ' 기준';
-  var emps = employeesSorted();
+  var emps = visibleEmployees();
   if(!emps.length){
-    $('#today-list').innerHTML = '<div class="empty"><span class="big">직원이 없습니다</span>직원·연차 탭에서 먼저 직원을 추가하세요.</div>';
+    $('#today-list').innerHTML = '<div class="empty"><span class="big">직원이 없습니다</span>' +
+      (canManageAll() ? '직원·연차 탭에서 먼저 직원을 추가하세요.' : '직원 명부에 같은 이름이 없습니다 · 관리자에게 확인을 요청하세요.') + '</div>';
     return;
   }
   var html = emps.map(function(e){
-    var r = recordFor(e.id, t);
-    var time = '';
-    if(r && STATUS_MAP[r.status].time){
-      time = (r['in'] || '-') + (r.out ? ' ~ ' + r.out : ' ~');
-    }
+    var rs = recordsFor(e.id, t);
+    var time = rs.filter(function(r){ return STATUS_MAP[r.status] && STATUS_MAP[r.status].time; })
+      .map(function(r){ return (r['in'] || '-') + (r.out ? ' ~ ' + r.out : ' ~'); }).join(' · ');
+    var pills = rs.length ? rs.map(function(r){ return statusPill(r.status); }).join('') : statusPill('');
     return '<div class="today-row">' +
       '<div class="avatar">' + initials(e.name) + '</div>' +
       '<div class="today-name"><b>' + esc(e.name) + '</b><small>' + esc([e.dept,e.position].filter(Boolean).join(' ') || '—') + '</small></div>' +
       '<div class="today-time">' + esc(time) + '</div>' +
-      statusPill(r ? r.status : '') +
+      '<div class="today-pills' + (rs.length > 1 ? ' multi' : '') + '">' + pills + '</div>' +
       '</div>';
   }).join('');
   $('#today-list').innerHTML = html;
@@ -2319,7 +2574,7 @@ function renderToday(){
 
 function renderLeave(){
   ui.leaveYearLabel.textContent = state.settings.year + '년 누적';
-  var emps = employeesSorted();
+  var emps = visibleEmployees();
   if(!emps.length){
     $('#leave-cards').innerHTML = '<div class="empty"><span class="big">연차 현황이 없습니다</span>직원을 추가하면 자동으로 계산됩니다.</div>';
     return;
@@ -2346,10 +2601,11 @@ function renderLeave(){
 }
 
 function renderRecent(){
-  var rows = state.records.slice().sort(function(a,b){
+  var allow = allowedEmpIds();
+  var rows = state.records.filter(function(r){ return !allow || allow[r.empId]; }).sort(function(a,b){
     if(a.date !== b.date) return b.date.localeCompare(a.date);
-    return (a.createdAt || '').localeCompare(b.createdAt || '');
-  }).slice(0, 6);
+    return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+  }).slice(0, 8);
   if(!rows.length){
     $('#recent-list').innerHTML = '<div class="empty"><span class="big">아직 기록이 없습니다</span>근태 입력을 눌러 오늘 기록을 남겨 보세요.</div>';
     return;
@@ -2371,7 +2627,9 @@ function filteredRecords(){
   var emp = ui.empFilter.value || 'all';
   var st = ui.statusFilter.value || 'all';
   var q = (ui.searchInput.value || '').trim().toLowerCase();
+  var allow = allowedEmpIds();
   return state.records.filter(function(r){
+    if(allow && !allow[r.empId]) return false;
     if(m && r.date.slice(0,7) !== m) return false;
     if(emp !== 'all' && r.empId !== emp) return false;
     if(st !== 'all' && r.status !== st) return false;
@@ -2381,12 +2639,7 @@ function filteredRecords(){
       if(hay.toLowerCase().indexOf(q) === -1) return false;
     }
     return true;
-  }).sort(function(a,b){
-    if(a.date !== b.date) return b.date.localeCompare(a.date);
-    var an = (empById(a.empId) || {}).name || '';
-    var bn = (empById(b.empId) || {}).name || '';
-    return an.localeCompare(bn, 'ko');
-  });
+  }).sort(compareRecords);
 }
 
 function renderRecords(){
@@ -2457,7 +2710,8 @@ function renderRecords(){
 }
 
 function renderStaff(){
-  var emps = employeesSorted();
+  var emps = visibleEmployees();
+  var manage = canManageAll();
   ui.staffCountLabel.textContent = emps.length ? '총 ' + emps.length + '명' : '';
   if(!emps.length){
     ui.staffTbody.innerHTML = '';          /* 옛 줄·카드가 남지 않게 여기서도 비운다 */
@@ -2486,10 +2740,10 @@ function renderStaff(){
         '<div class="leave-stat is-left' + (left < 0 ? ' low' : '') + '"><b>' + num(left) + '</b><small>잔여</small></div>' +
       '</div>' +
       '<div class="progress"' + (left <= 0 && allow > 0 ? ' full' : '') + '><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
-      '<div class="rc-actions">' +
+      (manage ? '<div class="rc-actions">' +
         '<button class="btn" type="button" data-act="edit">수정</button>' +
         '<button class="btn btn-danger" type="button" data-act="del">삭제</button>' +
-      '</div>' +
+      '</div>' : '') +
     '</div>';
   }).join('');
   ui.staffTbody.innerHTML = emps.map(function(e){
@@ -2503,10 +2757,10 @@ function renderStaff(){
       '<td data-label="부여" class="num">' + num(allow) + '일' + leaveModeBadge(e) + '</td>' +
       '<td data-label="사용" class="num">' + num(used) + '일</td>' +
       '<td data-label="잔여" class="num"' + (left < 0 ? ' style="color:#c23b34;font-weight:800"' : '') + '><b>' + num(left) + '일</b></td>' +
-      '<td data-label="" class="cell-actions">' +
+      (manage ? '<td data-label="" class="cell-actions">' +
         '<button class="icon-btn" type="button" data-act="edit" title="수정" aria-label="수정"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14.5 5.5l4 4"/></svg></button>' +
         '<button class="icon-btn del" type="button" data-act="del" title="삭제" aria-label="삭제"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.5h9.4L17.5 7"/><path d="M10 11v5M14 11v5"/></svg></button>' +
-      '</td>' +
+      '</td>' : '') +
     '</tr>';
   }).join('');
 }
@@ -2523,6 +2777,32 @@ function renderInfo(){
   }
 }
 
+/* 권한에 따라 화면을 맞춘다 — 관리자 전용 버튼 숨김, 일반 직원 안내 문구 */
+function paintPerms(){
+  var manage = canManageAll();
+  $$('[data-manage-only]').forEach(function(el){ el.hidden = !manage; });
+  var ef = $('#emp-filter-field');
+  if(ef) ef.hidden = !manage;                    /* 일반 직원은 본인 기록만 보이므로 직원 필터가 필요 없다 */
+  var un = $('#sync-user-note');
+  if(un) un.hidden = manage;
+  var b = $('#btn-bulk-record');
+  if(b) b.hidden = !manage;                      /* 대량 입력은 관리자·본부장·대표만 */
+  var sb = $('#scope-banner');
+  if(sb){
+    if(manage){ sb.hidden = true; sb.textContent = ''; }
+    else {
+      sb.hidden = false;
+      sb.textContent = '🔒 본인 자료만 보입니다 · 근태 입력·수정은 본인 것만 할 수 있습니다' +
+        (CUR && CUR.name ? ' · 로그인: ' + CUR.name : '') +
+        (myEmpIds().length ? '' : ' · 직원 명부에 같은 이름이 없습니다. 관리자에게 이름 확인을 요청해 주세요.');
+    }
+  }
+  var sub = $('#staff-sub');
+  if(sub) sub.innerHTML = manage
+    ? '연차는 <b>자동(입사일 기준)</b> · <b>자동(연도 기준)</b> · <b>수기 입력</b> 중에서 고를 수 있습니다.'
+    : '본인 연차 현황입니다 · 직원 정보 수정·추가는 관리자에게 요청해 주세요.';
+}
+
 function renderAll(){
   renderYearOptions();
   renderEmpOptions();
@@ -2536,6 +2816,7 @@ function renderAll(){
   renderInfo();
   renderBrand();
   renderSync();
+  paintPerms();
 }
 
 /* =========================================================
@@ -2657,19 +2938,20 @@ function selectStatus(status, setTimes){
 }
 
 function openRecord(id){
+  var rec = id ? findRecord(id) : null;
+  if(rec && !canManageEmployee(rec.empId)){ toast('본인 근태만 수정할 수 있습니다'); return; }
   if(!state.employees.length){
-    toast('직원을 먼저 추가하세요');
-    setView('staff');
-    openStaff();
+    if(canManageAll()){ toast('직원을 먼저 추가하세요'); setView('staff'); openStaff(); }
+    else toast('직원 명부에 내 이름이 없습니다 · 관리자에게 확인을 요청하세요');
+    return;
+  }
+  if(!rec && !visibleEmployees().length){
+    toast('직원 명부에 내 이름이 없습니다 · 관리자에게 확인을 요청하세요');
     return;
   }
   renderEmpOptions();
   ui.recordForm.reset();
   renderStatusChips();
-  var rec = null;
-  if(id){
-    for(var i=0;i<state.records.length;i++){ if(state.records[i].id === id){ rec = state.records[i]; break; } }
-  }
   if(rec){
     ui.recordTitle.textContent = '근태 수정';
     ui.recordModal.dataset.id = rec.id;
@@ -2687,6 +2969,10 @@ function openRecord(id){
     ui.recIn.value = '08:30';
     ui.recOut.value = '17:30';
     ui.recMemo.value = '';
+    if(!canManageAll()){
+      var mine = myEmpIds();
+      if(mine.length) ui.recEmp.value = mine[0];    /* 일반 직원은 본인이 기본 선택 */
+    }
     selectStatus('출근', false);
     ui.recDelete.hidden = true;
   }
@@ -2706,43 +2992,65 @@ function submitRecord(ev){
   if(!empId){ toast('직원을 선택하세요'); return; }
   if(!date){ toast('날짜를 선택하세요'); return; }
   if(!STATUS_MAP[status]){ toast('근태 상태를 선택하세요'); return; }
+  if(!canManageEmployee(empId)){ toast('본인 근태만 입력할 수 있습니다'); return; }
   var def = STATUS_MAP[status];
   var tIn = def.time ? (ui.recIn.value || '') : '';
   var tOut = def.time ? (ui.recOut.value || '') : '';
   var memo = ui.recMemo.value.trim().slice(0,200);
   var editingId = ui.recordModal.dataset.id || '';
+  if(editingId){
+    var target = findRecord(editingId);
+    if(!target){ toast('기록을 찾지 못했습니다 · 새로고침 뒤 다시 해 보세요'); return; }
+    /* [수정]은 이 기록(id) 하나만 바꿉니다 — 같은 날 다른 근태 기록은 그대로 둡니다 */
+    target.empId = empId; target.date = date; target.status = status;
+    target['in'] = tIn; target.out = tOut; target.memo = memo;
+    finishRecordSave(target, '기록을 저장했습니다');
+    return;
+  }
+  var next = { id:uid(), empId:empId, date:date, status:status,
+               'in':tIn, out:tOut, memo:memo, createdAt:new Date().toISOString() };
+  /* 하루에 두 건 이상은 그대로 저장된다 — 완전히 똑같은 기록일 때만 한 번 더 록어본다 */
   var dup = null;
-  for(var i=0;i<state.records.length;i++){
-    var r = state.records[i];
-    if(r.empId === empId && r.date === date && r.id !== editingId){ dup = r; break; }
-  }
+  for(var i=0;i<state.records.length;i++){ if(sameEntry(state.records[i], next)){ dup = state.records[i]; break; } }
   if(dup){
-    dup.status = status; dup['in'] = tIn; dup.out = tOut; dup.memo = memo;
-    if(editingId) state.records = state.records.filter(function(x){ return x.id !== editingId; });
-    toast('같은 날짜 기록을 수정했습니다');
-  } else if(editingId){
-    var target = null;
-    for(var j=0;j<state.records.length;j++){ if(state.records[j].id === editingId){ target = state.records[j]; break; } }
-    if(target){ target.empId = empId; target.date = date; target.status = status; target['in'] = tIn; target.out = tOut; target.memo = memo; }
-    toast('기록을 저장했습니다');
-  } else {
-    state.records.push({id:uid(), empId:empId, date:date, status:status, ['in']:tIn, out:tOut, memo:memo, createdAt:new Date().toISOString()});
-    toast('기록을 추가했습니다');
+    askConfirm({
+      title: '같은 기록이 있습니다',
+      message: empNameOf(empId) + ' 님의 ' + date + ' ' + status + ' 기록이 이미 똑같이 있습니다. 한 번 더 추가할까요?',
+      ok: '한 번 더 추가',
+      danger: false,
+      onOk: function(){ addRecord(next); }
+    });
+    return;
   }
-  state.settings.year = Number(date.slice(0,4));
-  state.settings.month = date.slice(0,7);
-  ui.yearSelect.value = String(state.settings.year);
+  addRecord(next);
+}
+/* 새 기록 한 건 추가 */
+function addRecord(rec){
+  state.records.push(rec);
+  finishRecordSave(rec, '기록을 추가했습니다');
+}
+/* 저장 뒤 기준연도·화면·안내를 한 번에 맞춡다 */
+function finishRecordSave(rec, msg){
+  var def = STATUS_MAP[rec.status];
+  var e = empById(rec.empId);
+  state.settings.year = Number(rec.date.slice(0,4));
+  state.settings.month = rec.date.slice(0,7);
+  if(ui.yearSelect) ui.yearSelect.value = String(state.settings.year);
   saveState();
   closeRecord();
   renderAll();
-  var e = empById(empId);
-  if(e && def.leave) toast(e.name + ' ' + status + ' 기록 · 잔여 ' + num(Math.round((e.allowance - leaveUsed(e.id, state.settings.year))*10)/10) + '일');
+  if(e && def && def.leave){
+    toast(e.name + ' ' + rec.status + ' 기록 · 잔여 ' + num(Math.round((e.allowance - leaveUsed(e.id, state.settings.year))*10)/10) + '일');
+  } else {
+    toast(msg || '기록을 저장했습니다');
+  }
 }
 
 /* =========================================================
    직원 모달
    ========================================================= */
 function openStaff(id){
+  if(!canManageAll()){ toast('직원 정보는 관리자·본부장·대표만 추가·수정할 수 있습니다'); return; }
   ui.staffForm.reset();
   var emp = null;
   if(id){ emp = empById(id); }
@@ -2808,6 +3116,7 @@ function closeStaff(){
 }
 function submitStaff(ev){
   ev.preventDefault();
+  if(!canManageAll()){ toast('직원 정보는 관리자·본부장·대표만 저장할 수 있습니다'); return; }
   var name = ui.stfName.value.trim();
   if(!name){ toast('이름을 입력하세요'); ui.stfName.focus(); return; }
   var mode = ui.stfLeaveModeVal.value || 'manual';
@@ -2855,6 +3164,7 @@ function deleteRecord(id){
   var rec = null;
   for(var i=0;i<state.records.length;i++){ if(state.records[i].id === id){ rec = state.records[i]; break; } }
   if(!rec) return;
+  if(!canManageEmployee(rec.empId)){ toast('본인 기록만 삭제할 수 있습니다'); return; }
   var e = empById(rec.empId);
   askConfirm({
     title: '기록 삭제',
@@ -2870,6 +3180,7 @@ function deleteRecord(id){
   });
 }
 function deleteEmployee(id){
+  if(!requireManage('직원 삭제')) return;
   var emp = empById(id);
   if(!emp) return;
   var count = state.records.filter(function(r){ return r.empId === id; }).length;
@@ -2937,18 +3248,22 @@ function exportCSV(rows, filename){
   toast(rows.length + '건 CSV를 저장했습니다');
 }
 function exportJSON(){
+  var allow = allowedEmpIds();
+  var emps = allow ? state.employees.filter(function(e){ return allow[e.id]; }) : state.employees;
+  var recs = allow ? state.records.filter(function(r){ return allow[r.empId]; }) : state.records;
   var payload = {
     app: 'attendance-app',
     version: 1,
     exportedAt: new Date().toISOString(),
-    employees: state.employees,
-    records: state.records,
+    employees: emps,
+    records: recs,
     settings: state.settings
   };
   download('근태연차_백업_' + todayISO() + '.json', JSON.stringify(payload, null, 2), 'application/json');
   toast('JSON 백업을 저장했습니다');
 }
 function importJSON(file){
+  if(!requireManage('JSON 불러오기')) return;
   var reader = new FileReader();
   reader.onload = function(){
     try{
@@ -2985,6 +3300,7 @@ function importJSON(file){
    초기화
    ========================================================= */
 function resetSample(){
+  if(!requireManage('샘플 데이터 넣기')) return;
   if(!SEED.ok){
     toast('예시 자료가 잠겨 있습니다 · 관리자로 로그인하거나 새 초대 링크를 받아 주세요');
     return;
@@ -3002,6 +3318,7 @@ function resetSample(){
   });
 }
 function clearAll(){
+  if(!requireManage('모두 비우기')) return;
   askConfirm({
     title: '모두 비우기',
     message: '직원과 근태 기록을 모두 지웁니다. 되돌릴 수 없으니 필요한 자료는 먼저 JSON으로 백업하세요.',
@@ -3018,6 +3335,303 @@ function clearAll(){
 }
 
 /* =========================================================
+   대량 근태 입력 (관리자·본부장·대표 전용)
+   - 직원 여러 명/전체 × 기간+요일 또는 달력 다중 날짜
+   - 공휴일 제외 · 근태 종류·시간·메모 일괄 입력
+   - 하루에 이미 있는 다른 근태를 지우지 않고 함께 넣을 수 있다
+   ========================================================= */
+var HOLI = {
+  '2025-01-01': '신정', '2025-01-27': '임시공휴일',
+  '2025-01-28': '설날', '2025-01-29': '설날', '2025-01-30': '설날',
+  '2025-03-01': '삼일절', '2025-03-03': '대체공휴일',
+  '2025-05-05': '어린이날·부처님오신날', '2025-05-06': '대체공휴일',
+  '2025-06-03': '대통령선거일', '2025-06-06': '현충일',
+  '2025-08-15': '광복절', '2025-10-03': '개천절',
+  '2025-10-05': '추석', '2025-10-06': '추석', '2025-10-07': '추석', '2025-10-08': '대체공휴일',
+  '2025-10-09': '한글날', '2025-12-25': '성탄절',
+  '2026-01-01': '신정', '2026-02-16': '설날', '2026-02-17': '설날', '2026-02-18': '설날',
+  '2026-03-01': '삼일절', '2026-03-02': '대체공휴일',
+  '2026-05-01': '노동절', '2026-05-05': '어린이날',
+  '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
+  '2026-06-03': '지방선거일', '2026-06-06': '현충일', '2026-07-17': '제헌절',
+  '2026-08-15': '광복절', '2026-08-17': '대체공휴일',
+  '2026-09-24': '추석', '2026-09-25': '추석', '2026-09-26': '추석',
+  '2026-10-03': '개천절', '2026-10-05': '대체공휴일', '2026-10-09': '한글날', '2026-12-25': '성탄절',
+  '2027-01-01': '신정', '2027-02-06': '설날', '2027-02-07': '설날', '2027-02-08': '설날', '2027-02-09': '대체공휴일',
+  '2027-03-01': '삼일절', '2027-05-01': '노동절', '2027-05-03': '대체공휴일',
+  '2027-05-05': '어린이날', '2027-05-13': '부처님오신날', '2027-06-06': '현충일',
+  '2027-07-17': '제헌절', '2027-07-19': '대체공휴일',
+  '2027-08-15': '광복절', '2027-08-16': '대체공휴일',
+  '2027-09-14': '추석', '2027-09-15': '추석', '2027-09-16': '추석',
+  '2027-10-03': '개천절', '2027-10-04': '대체공휴일', '2027-10-09': '한글날', '2027-10-11': '대체공휴일',
+  '2027-12-25': '성탄절', '2027-12-27': '대체공휴일'
+};
+var WEEK_KO = ['일','월','화','수','목','금','토'];
+var bulk = { mode:'range', wd:[1,2,3,4,5], pick:{}, calYm:'', sel:{}, applyMode:'fill' };
+
+function shiftYm(ym, n){
+  var p = String(ym || currentMonth()).split('-');
+  var d = new Date(Number(p[0]), (Number(p[1]) || 1) - 1 + n, 1);
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1);
+}
+function monthDays(ym){ var p = String(ym).split('-'); return new Date(Number(p[0]), Number(p[1]), 0).getDate(); }
+function addDaysIso(iso, n){
+  var p = iso.split('-');
+  var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+function wdNum(iso){ var p = iso.split('-'); return new Date(Number(p[0]), Number(p[1])-1, Number(p[2])).getDay(); }
+function dLabel(iso){ return Number(iso.slice(5,7)) + '/' + Number(iso.slice(8,10)) + '(' + WEEK_KO[wdNum(iso)] + ')'; }
+function bulkEmps(){ return employeesSorted(); }
+function bulkIds(){ return bulkEmps().filter(function(e){ return !!bulk.sel[e.id]; }).map(function(e){ return e.id; }); }
+
+function openBulk(){
+  if(!canManageAll()){ toast('대량 입력은 관리자·본부장·대표만 쓸 수 있습니다'); return; }
+  var list = bulkEmps();
+  if(!list.length){ toast('직원을 먼저 추가하세요'); setView('staff'); return; }
+  var ym = /^\d{4}-\d{2}$/.test(state.settings.month || '') ? state.settings.month : currentMonth();
+  bulk.mode = 'range'; bulk.wd = [1,2,3,4,5]; bulk.pick = {}; bulk.calYm = ym; bulk.sel = {}; bulk.applyMode = 'fill';
+  list.forEach(function(e){ bulk.sel[e.id] = 1; });        /* 기본: 전체 직원 선택 */
+  $('#bulk-start').value = ym + '-01';
+  $('#bulk-end').value = ym + '-' + pad2(monthDays(ym));
+  $('#bulk-type').value = '출근';
+  $('#bulk-in').value = '08:30';
+  $('#bulk-out').value = '17:30';
+  $('#bulk-memo').value = '';
+  $('#bulk-no-hol').checked = true;
+  $('#bulk-mode-fill').checked = true;
+  $('#bulk-modal').hidden = false;
+  paintBulkAll();
+}
+function closeBulk(){ var m = $('#bulk-modal'); if(m) m.hidden = true; }
+function paintBulkAll(){ paintBulkEmps(); paintBulkWd(); paintBulkType(); paintBulkMode(); paintBulkCal(); paintBulkDates(); paintBulkPreview(); }
+
+function paintBulkEmps(){
+  var list = bulkEmps();
+  $('#bulk-emps').innerHTML = list.map(function(e){
+    var on = !!bulk.sel[e.id];
+    return '<label class="bulk-emp' + (on ? ' on' : '') + '"><input type="checkbox" data-bemp="' + esc(e.id) + '"' + (on ? ' checked' : '') + '>' +
+      '<span>' + esc(e.name) + '</span><small>' + esc([e.dept,e.position].filter(Boolean).join(' ') || '—') + '</small></label>';
+  }).join('') || '<div class="modal-note" style="margin:0">직원이 없습니다.</div>';
+  var n = bulkIds().length;
+  $('#bulk-emp-cnt').textContent = n + '명 / ' + list.length + '명';
+  var allEl = $('#bulk-all');
+  if(allEl){ allEl.checked = (n === list.length && n > 0); allEl.indeterminate = (n > 0 && n < list.length); }
+}
+function paintBulkWd(){
+  $('#bulk-wd').innerHTML = [1,2,3,4,5,6,0].map(function(d){
+    return '<button type="button" data-bwd="' + d + '" class="' + (bulk.wd.indexOf(d) >= 0 ? 'on' : '') + (d === 0 ? ' sun' : '') + '">' + WEEK_KO[d] + '</button>';
+  }).join('');
+}
+function paintBulkType(){
+  var sel = $('#bulk-type');
+  if(sel && !sel.options.length){
+    sel.innerHTML = STATUSES.map(function(s){ return '<option value="' + esc(s.k) + '">' + esc(s.k) + '</option>'; }).join('');
+  }
+  var def = STATUS_MAP[sel ? sel.value : '출근'] || STATUSES[0];
+  var tg = $('#bulk-times');
+  if(tg) tg.hidden = !def.time;
+}
+/* 종류를 고르면 그에 맞는 기본 시각을 채운다 (반차: 오전 08:30~13:00 · 오후 13:00~17:30) */
+function bulkDefaultTimes(type){
+  var ti = $('#bulk-in'), to = $('#bulk-out');
+  if(!ti || !to) return;
+  if(type === '반차(오전)'){ ti.value = '08:30'; to.value = '13:00'; }
+  else if(type === '반차(오후)'){ ti.value = '13:00'; to.value = '17:30'; }
+  else { ti.value = '08:30'; to.value = '17:30'; }
+}
+function paintBulkMode(){
+  $('#bulk-range').hidden = bulk.mode !== 'range';
+  $('#bulk-calwrap').hidden = bulk.mode !== 'cal';
+  $$('#bulk-modes .seg-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-bm') === bulk.mode);
+  });
+}
+function paintBulkCal(){
+  var ym = bulk.calYm || currentMonth(), days = monthDays(ym), first = wdNum(ym + '-01');
+  $('#bulk-cal-label').textContent = ym.slice(0,4) + '년 ' + Number(ym.slice(5,7)) + '월';
+  var html = WEEK_KO.map(function(w, i){ return '<div class="hd' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + w + '</div>'; }).join('');
+  for(var i=0;i<first;i++) html += '<div class="dy out"></div>';
+  for(var d=1; d<=days; d++){
+    var iso = ym + '-' + pad2(d), w = wdNum(iso), h = HOLI[iso];
+    html += '<div class="dy' + (w === 0 ? ' sun' : (w === 6 ? ' sat' : '')) + (bulk.pick[iso] ? ' pick' : '') + (h ? ' holi' : '') + '" data-bdate="' + iso + '">' +
+      '<span>' + d + '</span>' + (h ? '<span class="tg">' + esc(h) + '</span>' : '') + '</div>';
+  }
+  $('#bulk-cal').innerHTML = html;
+}
+function bulkDates(){
+  if(bulk.mode === 'cal') return Object.keys(bulk.pick).sort();
+  var s = $('#bulk-start').value, e = $('#bulk-end').value;
+  if(!s || !e || e < s) return [];
+  var noHol = $('#bulk-no-hol').checked, out = [], iso = s, guard = 0;
+  while(iso <= e && guard < 400){
+    if(bulk.wd.indexOf(wdNum(iso)) >= 0 && !(noHol && HOLI[iso])) out.push(iso);
+    iso = addDaysIso(iso, 1); guard++;
+  }
+  return out;
+}
+function paintBulkDates(){
+  var ds = bulkDates();
+  $('#bulk-date-cnt').textContent = ds.length + '일';
+  var el = $('#bulk-dates');
+  el.innerHTML = ds.length
+    ? '<b>' + ds.length + '일</b> · ' + ds.slice(0, 10).map(dLabel).join(', ') + (ds.length > 10 ? ' 외 ' + (ds.length - 10) + '일' : '')
+    : (bulk.mode === 'cal' ? '달력에서 날짜를 눌러 주세요.' : '기간과 요일을 골라 주세요.');
+  var hn = $('#bulk-hol-note');
+  if(!hn) return;
+  var txt = '';
+  if(bulk.mode === 'range' && $('#bulk-no-hol').checked){
+    var s = $('#bulk-start').value, e = $('#bulk-end').value, hs = [], iso = s, guard = 0;
+    while(s && e && iso <= e && guard < 400){
+      if(HOLI[iso] && bulk.wd.indexOf(wdNum(iso)) >= 0) hs.push(iso);
+      iso = addDaysIso(iso, 1); guard++;
+    }
+    if(hs.length) txt = '공휴일 ' + hs.length + '일 제외: ' + hs.map(dLabel).join(', ');
+  }
+  hn.textContent = txt;
+}
+/* 입력하면 몇 건이 들어가고 몇 건을 건너뛸지 미리 센다 */
+function bulkPlan(){
+  var ids = bulkIds(), ds = bulkDates(), type = $('#bulk-type').value;
+  var add = 0, skip = 0, repl = 0, del = 0;
+  ids.forEach(function(id){
+    var e = empById(id); if(!e) return;
+    ds.forEach(function(d){
+      if(e.hireDate && d < e.hireDate){ skip++; return; }
+      var day = state.records.filter(function(r){ return r.empId === id && r.date === d; });
+      if(bulk.applyMode === 'fill'){ if(day.length){ skip++; return; } add++; return; }
+      if(bulk.applyMode === 'replace'){ del += day.length; repl++; return; }
+      if(day.some(function(r){ return r.status === type; })){ skip++; return; }
+      add++;
+    });
+  });
+  return { ids:ids, ds:ds, add:add, skip:skip, repl:repl, del:del };
+}
+function paintBulkPreview(){
+  var p = bulkPlan(), el = $('#bulk-preview'), btn = $('#bulk-apply');
+  if(!p.ids.length || !p.ds.length){
+    el.className = 'bulk-preview warn';
+    el.textContent = !p.ids.length ? '대상 직원을 한 명 이상 골라 주세요.' : '날짜를 한 개 이상 골라 주세요.';
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  var t = '<b>' + p.ids.length + '명</b> × <b>' + p.ds.length + '일</b> → ' + esc($('#bulk-type').value) + ' ';
+  if(bulk.applyMode === 'replace') t += '<b>' + p.repl + '건</b> 입력 · 기존 기록 ' + p.del + '건 지움';
+  else t += '<b>' + p.add + '건</b> 입력';
+  if(p.skip) t += ' · 건너뜀 ' + p.skip + '건';
+  if(bulk.applyMode === 'add' && p.add) t += ' (같은 날 다른 근태는 그대로 둡니다)';
+  el.className = 'bulk-preview';
+  el.innerHTML = t;
+}
+function applyBulk(){
+  if(!canManageAll()){ toast('대량 입력은 관리자·본부장·대표만 쓸 수 있습니다'); return; }
+  var p = bulkPlan();
+  if(!p.ids.length){ toast('대상 직원을 골라 주세요'); return; }
+  if(!p.ds.length){ toast('날짜를 골라 주세요'); return; }
+  var type = $('#bulk-type').value, def = STATUS_MAP[type] || STATUSES[0];
+  var tIn = def.time ? ($('#bulk-in').value || '') : '';
+  var tOut = def.time ? ($('#bulk-out').value || '') : '';
+  var memo = $('#bulk-memo').value.trim().slice(0,200);
+  var added = 0, removed = 0, skipped = 0, stamp = new Date().toISOString();
+  p.ids.forEach(function(id){
+    p.ds.forEach(function(d){
+      var e = empById(id); if(!e) return;
+      if(e.hireDate && d < e.hireDate){ skipped++; return; }
+      var day = state.records.filter(function(r){ return r.empId === id && r.date === d; });
+      if(bulk.applyMode === 'fill' && day.length){ skipped++; return; }
+      if(bulk.applyMode === 'replace' && day.length){
+        state.records = state.records.filter(function(r){ return !(r.empId === id && r.date === d); });
+        removed += day.length;
+      } else if(bulk.applyMode === 'add' && day.some(function(r){ return r.status === type; })){
+        skipped++; return;
+      }
+      state.records.push({ id:uid(), empId:id, date:d, status:type, 'in':tIn, out:tOut, memo:memo, createdAt:stamp });
+      added++;
+    });
+  });
+  if(p.ds.length){
+    var first = p.ds[0], last = p.ds[p.ds.length - 1], cur = state.settings.month;
+    if(!cur || cur < first.slice(0,7) || cur > last.slice(0,7)) state.settings.month = first.slice(0,7);
+    state.settings.year = Number(first.slice(0,4)) || state.settings.year;
+  }
+  saveState();
+  renderAll();
+  closeBulk();
+  toast(added + '건 입력했습니다' + (removed ? ' · 기존 ' + removed + '건 지움' : '') + (skipped ? ' · 건너뜀 ' + skipped + '건' : ''));
+}
+
+function bindBulkEvents(){
+  var bm = $('#bulk-modal');
+  if(!bm) return;
+  $('#bulk-close').addEventListener('click', closeBulk);
+  $('#bulk-cancel').addEventListener('click', closeBulk);
+  bm.addEventListener('click', function(ev){ if(ev.target === bm) closeBulk(); });
+  $('#bulk-apply').addEventListener('click', applyBulk);
+  $('#bulk-modes').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-bm]'); if(!b) return;
+    bulk.mode = b.getAttribute('data-bm');
+    paintBulkMode(); paintBulkDates(); paintBulkPreview();
+  });
+  $('#bulk-wd').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-bwd]'); if(!b) return;
+    var d = Number(b.getAttribute('data-bwd')), i = bulk.wd.indexOf(d);
+    if(i >= 0) bulk.wd.splice(i, 1); else bulk.wd.push(d);
+    paintBulkWd(); paintBulkDates(); paintBulkPreview();
+  });
+  $('#bulk-cal').addEventListener('click', function(ev){
+    var d = ev.target.closest('[data-bdate]'); if(!d) return;
+    var iso = d.getAttribute('data-bdate');
+    if(bulk.pick[iso]) delete bulk.pick[iso]; else bulk.pick[iso] = 1;
+    paintBulkCal(); paintBulkDates(); paintBulkPreview();
+  });
+  $('#bulk-cal-prev').addEventListener('click', function(){ bulk.calYm = shiftYm(bulk.calYm, -1); paintBulkCal(); });
+  $('#bulk-cal-next').addEventListener('click', function(){ bulk.calYm = shiftYm(bulk.calYm, 1); paintBulkCal(); });
+  $('#bulk-cal-week').addEventListener('click', function(){
+    var ym = bulk.calYm || currentMonth(), days = monthDays(ym);
+    for(var i=1;i<=days;i++){
+      var iso = ym + '-' + pad2(i), w = wdNum(iso);
+      if(w >= 1 && w <= 5 && !HOLI[iso]) bulk.pick[iso] = 1;
+    }
+    paintBulkCal(); paintBulkDates(); paintBulkPreview();
+  });
+  $('#bulk-cal-none').addEventListener('click', function(){ bulk.pick = {}; paintBulkCal(); paintBulkDates(); paintBulkPreview(); });
+  $('#bulk-emps').addEventListener('change', function(ev){
+    var c = ev.target.closest('[data-bemp]'); if(!c) return;
+    var id = c.getAttribute('data-bemp');
+    if(c.checked) bulk.sel[id] = 1; else delete bulk.sel[id];
+    paintBulkEmps(); paintBulkPreview();
+  });
+  $('#bulk-all').addEventListener('change', function(){
+    var on = $('#bulk-all').checked;
+    bulk.sel = {};
+    if(on) bulkEmps().forEach(function(e){ bulk.sel[e.id] = 1; });
+    paintBulkEmps(); paintBulkPreview();
+  });
+  ['#bulk-start','#bulk-end','#bulk-no-hol','#bulk-type','#bulk-memo','#bulk-in','#bulk-out'].forEach(function(sel){
+    var el = $(sel); if(!el) return;
+    var onChange = function(ev){
+      if(sel === '#bulk-type'){
+        paintBulkType();
+        if(ev && ev.type === 'change') bulkDefaultTimes(el.value);
+      }
+      paintBulkDates(); paintBulkPreview();
+    };
+    el.addEventListener('input', onChange);
+    el.addEventListener('change', onChange);
+  });
+  ['#bulk-mode-fill','#bulk-mode-add','#bulk-mode-replace'].forEach(function(sel){
+    var el = $(sel); if(!el) return;
+    el.addEventListener('change', function(){
+      if(!el.checked) return;
+      bulk.applyMode = el.getAttribute('data-am') || 'fill';
+      paintBulkPreview();
+    });
+  });
+}
+
+/* =========================================================
    이벤트 연결
    ========================================================= */
 function bindEvents(){
@@ -3027,6 +3641,8 @@ function bindEvents(){
   $('#btn-go-records').addEventListener('click', function(){ setView('records'); });
   $('#btn-add-record').addEventListener('click', function(){ openRecord(); });
   $('#btn-add-record-2').addEventListener('click', function(){ openRecord(); });
+  var bBulk = $('#btn-bulk-record');
+  if(bBulk) bBulk.addEventListener('click', openBulk);
   $('#btn-add-staff').addEventListener('click', function(){ openStaff(); });
 
   ui.yearSelect.addEventListener('change', function(){
@@ -3136,12 +3752,13 @@ function bindEvents(){
     exportCSV(filteredRecords(), '근태기록_' + state.settings.month + '.csv');
   });
   $('#btn-export-csv-all').addEventListener('click', function(){
-    var all = state.records.slice().sort(function(a,b){ return b.date.localeCompare(a.date); });
+    var allow = allowedEmpIds();
+    var all = state.records.filter(function(r){ return !allow || allow[r.empId]; }).sort(compareRecords);
     exportCSV(all, '근태기록_전체_' + todayISO() + '.csv');
   });
   $('#btn-export-csv-month').addEventListener('click', function(){
-    var m = state.settings.month;
-    exportCSV(state.records.filter(function(r){ return r.date.slice(0,7) === m; }).sort(function(a,b){ return b.date.localeCompare(a.date); }),
+    var allow = allowedEmpIds(), m = state.settings.month;
+    exportCSV(state.records.filter(function(r){ return (!allow || allow[r.empId]) && r.date.slice(0,7) === m; }).sort(compareRecords),
       '근태기록_' + m + '.csv');
   });
   $('#btn-export-json').addEventListener('click', exportJSON);
@@ -3182,6 +3799,7 @@ function bindEvents(){
     if(ev.key !== 'Escape') return;
     if(!ui.recordModal.hidden) closeRecord();
     else if(!ui.staffModal.hidden) closeStaff();
+    else if(ui.bulkModal && !ui.bulkModal.hidden) closeBulk();
     else if(!ui.confirmModal.hidden) closeConfirm();
     else if(ui.accountModal && !ui.accountModal.hidden) closeAccount();
     else if(ui.usersModal && !ui.usersModal.hidden) closeUsers();
@@ -3202,7 +3820,7 @@ function renderAccount(){
   if(!CUR) return;
   $('#acc-id').textContent = CUR.id;
   $('#acc-name').textContent = CUR.name || CUR.id;
-  $('#acc-role').textContent = isAdmin() ? '관리자' : '직원';
+  $('#acc-role').textContent = roleLabel();
   $('#acc-admin-row').hidden = !isAdmin();
   var bp = $('#btn-portal');
   if(bp) bp.hidden = !portalSSO();   /* 로그인한 사람은 누구나 포털로 돌아갈 수 있게 */
@@ -3246,7 +3864,7 @@ function renderUsers(){
     var admin = isAdminId(u.id);
     html.push('<div class="urow' + (me ? ' me' : '') + '" data-uid="' + esc(u.id) + '">' +
       '<div class="ut"><b>' + esc(u.name || u.id) + '</b><span class="uid">' + esc(u.id) + '</span>' +
-        '<span class="tag2' + (admin ? '' : ' gray') + '">' + (admin ? '관리자' : '직원') + '</span>' +
+        '<span class="tag2' + (roleLabelOf(u) === '직원' ? ' gray' : '') + '">' + roleLabelOf(u) + '</span>' +
         (me ? ' <span class="tag2 gray">나</span>' : '') + '</div>' +
       '<div class="acts">' +
         (admin
@@ -3434,6 +4052,7 @@ function bindAuth(){
 
 cacheUI();
 bindEvents();
+bindBulkEvents();
 bindAuth();
 document.documentElement.setAttribute('data-auth-ready', '1');
 var inviteResult = handleInviteHash();
@@ -3478,6 +4097,14 @@ window.__attendance = {
   seedOpen: function(){ return SEED.ok; },
   inviteUrl: inviteUrl,
   isAdmin: isAdmin,
+  canManage: canManageAll,
+  roleLabel: roleLabel,
+  apprRole: function(){ return apprRoleOfUser(CUR); },
+  myEmpIds: myEmpIds,
+  recordsFor: function(empId, date){ return recordsFor(empId, date).map(function(r){ return { id:r.id, status:r.status, in:r['in'], out:r.out, memo:r.memo }; }); },
+  openRecord: openRecord,
+  bulkOpen: openBulk,
+  bulkDates: bulkDates,
   usersKey: UKEY,
   leaveUsed: leaveUsed,
   totalAllowance: totalAllowance,
